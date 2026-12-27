@@ -44,7 +44,7 @@ function showAlarm(data) {
   $('title').textContent = data.title;
   $('body').textContent = data.body || '';
   $('when').textContent = data.at ? new Date(data.at * 1000).toLocaleString('pl-PL') : '';
-  const ok = /^http:\/\/[\d.]+:\d+\/$/.test(data.url || '');
+  const ok = /^http:\/\/[\d.]+:\d+\/(\?until=\d+&key=[0-9a-f]{64})?$/.test(data.url || '');
   $('cameras').hidden = !ok;
   if (ok) $('cameras').href = data.url;
   $('alarm').hidden = false;
