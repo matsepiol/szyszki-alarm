@@ -20,13 +20,14 @@
   section { display: grid; gap: 12px; padding: 18px; background: #151a20; border: 1px solid #28303a; border-radius: 16px; }
   button, a.button { min-height: 48px; padding: 12px; border: 0; border-radius: 12px; background: #8ab8ff; color: #0c1420; font: 650 1rem system-ui, sans-serif; text-align: center; text-decoration: none; }
   textarea { width: 100%; height: 6em; padding: 10px; border: 1px solid #28303a; border-radius: 10px; background: #0c0f13; color: #9aa5b1; font: 13px/1.4 ui-monospace, monospace; }
+  #clip:not([hidden]) + a.button { background: #28303a; color: #eef1f4; }
   .muted { color: #9aa5b1; font-size: .92rem; }
 </style>
 </head>
 <body>
 <main>
   <h1>Szyszki alarm</h1>
-  <section id="alarm" hidden><strong id="title"></strong><p id="body"></p><p class="muted" id="when"></p><a class="button" id="cameras" hidden>Otwórz kamery</a><p class="muted">Kamery otworzą się tylko w domowej sieci.</p></section>
+  <section id="alarm" hidden><strong id="title"></strong><p id="body"></p><p class="muted" id="when"></p><a class="button" id="clip" hidden>Zobacz film ze zdarzenia</a><a class="button" id="cameras" hidden>Kamery na żywo</a><p class="muted">Film i kamery otworzą się tylko w domowej sieci.</p></section>
   <section id="install" hidden><p>Najpierw dodaj tę stronę do ekranu początkowego: <strong>Udostępnij → Do ekranu początkowego</strong>. Potem otwórz ją z nowej ikony.</p></section>
   <section id="enable" hidden><p>Ten telefon nie dostaje jeszcze powiadomień.</p><button id="on">Włącz powiadomienia</button></section>
   <section id="ready" hidden><p>Powiadomienia są włączone.</p><details id="details"><summary>Kod tego telefonu</summary><p class="muted">Przekaż go na komputer z kamerami i wklej po uruchomieniu <code>push.py add</code>. Nie udostępniaj go innym.</p></details><textarea id="code" readonly aria-label="Kod telefonu"></textarea><button id="share">Przekaż kod</button></section>
@@ -47,6 +48,9 @@ function showAlarm(data) {
   const ok = /^http:\/\/[\d.]+:\d+\/(\?until=\d+&key=[0-9a-f]{64})?$/.test(data.url || '');
   $('cameras').hidden = !ok;
   if (ok) $('cameras').href = data.url;
+  const film = ok && /^[\w-]+_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/.test(data.clip || '');
+  $('clip').hidden = !film;
+  if (film) $('clip').href = data.url + '#event=' + data.clip;
   $('alarm').hidden = false;
 }
 function readHash() {
