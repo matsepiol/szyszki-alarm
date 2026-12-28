@@ -4,7 +4,7 @@ self.addEventListener('push', e => {
   let data = {};
   try { data = e.data.json(); } catch { }
   // iPhones withdraw the permission when a message shows nothing, so always show something
-  e.waitUntil(self.registration.showNotification(data.title || 'Alarm', {body: data.body || 'Sprawdź kamerę.', icon: 'icon-180.png', tag: 'alarm', renotify: true, data}));
+  e.waitUntil(self.registration.showNotification(data.title || 'Alarm', {body: data.body || 'Sprawdź kamerę.', icon: 'icon-180.png', tag: data.tag || 'alarm', renotify: true, data}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
