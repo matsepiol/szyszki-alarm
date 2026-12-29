@@ -23,12 +23,13 @@
   #share { background: #28303a; color: #eef1f4; }
   #clip:not([hidden]) + a.button { background: #28303a; color: #eef1f4; }
   .muted { color: #9aa5b1; font-size: .92rem; }
+  .muted a { color: #8ab8ff; padding: 8px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Szyszki alarm</h1>
-  <section id="alarm" hidden><strong id="title"></strong><p id="body"></p><p class="muted" id="when"></p><a class="button" id="clip" hidden>Zobacz film ze zdarzenia</a><a class="button" id="cameras" hidden>Kamery na żywo</a><p class="muted">Film i kamery otworzą się tylko w domowej sieci.</p></section>
+  <section id="alarm" hidden><strong id="title"></strong><p id="body"></p><p class="muted" id="when"></p><a class="button" id="clip" hidden>Zobacz film ze zdarzenia</a><a class="button" id="cameras" hidden>Kamery na żywo</a><p class="muted" id="reach">Film i kamery otworzą się tylko w domowej sieci.</p><p class="muted" id="home" hidden>Poza domem i w domu działa z włączonym Tailscale. W domu bez Tailscale: <a id="homeclip">film</a> <a id="homecameras">kamery</a></p></section>
   <section id="install" hidden><p>Najpierw dodaj tę stronę do ekranu początkowego: <strong>Udostępnij → Do ekranu początkowego</strong>. Potem otwórz ją z nowej ikony.</p></section>
   <section id="enable" hidden><p>Ten telefon nie dostaje jeszcze powiadomień.</p><button id="on">Włącz powiadomienia</button></section>
   <section id="ready" hidden><p>Powiadomienia są włączone.</p><a class="button" id="choose" hidden>Wybierz powiadomienia</a><p class="muted" id="where">Tu pojawi się przycisk do wyboru powiadomień, gdy przyjdzie pierwsze z nich.</p><details id="details"><summary>Kod tego telefonu</summary><p class="muted">Przekaż go na komputer z kamerami i wklej po uruchomieniu <code>push.py add</code>. Nie udostępniaj go innym.</p></details><textarea id="code" readonly aria-label="Kod telefonu"></textarea><button id="share">Przekaż kod</button></section>
@@ -48,12 +49,20 @@ function showAlarm(data) {
   $('title').textContent = data.title;
   $('body').textContent = data.body || '';
   $('when').textContent = data.at ? new Date(data.at * 1000).toLocaleString('pl-PL') : '';
-  const ok = isCameras(data.url);
+  const away = isCameras(data.away); // through Tailscale: works everywhere, but only while it is on
+  const url = away ? data.away : data.url;
+  const ok = isCameras(url);
   $('cameras').hidden = !ok;
-  if (ok) $('cameras').href = data.url;
+  if (ok) $('cameras').href = url;
   const film = ok && /^[\w-]+_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d$/.test(data.clip || '');
   $('clip').hidden = !film;
-  if (film) $('clip').href = data.url + '#event=' + data.clip;
+  if (film) $('clip').href = url + '#event=' + data.clip;
+  const home = away && isCameras(data.url);
+  $('reach').hidden = away;
+  $('home').hidden = !home;
+  $('homeclip').hidden = !film;
+  if (home) $('homecameras').href = data.url;
+  if (home && film) $('homeclip').href = data.url + '#event=' + data.clip;
   $('alarm').hidden = false;
 }
 function readHash() {
