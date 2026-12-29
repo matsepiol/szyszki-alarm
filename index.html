@@ -22,6 +22,7 @@
   textarea { width: 100%; height: 6em; padding: 10px; border: 1px solid #28303a; border-radius: 10px; background: #0c0f13; color: #9aa5b1; font: 13px/1.4 ui-monospace, monospace; }
   #share { background: #28303a; color: #eef1f4; }
   #clip:not([hidden]) + a.button { background: #28303a; color: #eef1f4; }
+  #choose { background: #28303a; color: #eef1f4; }
   .muted { color: #9aa5b1; font-size: .92rem; }
   .muted a { color: #8ab8ff; padding: 8px; }
 </style>
@@ -32,7 +33,7 @@
   <section id="alarm" hidden><strong id="title"></strong><p id="body"></p><p class="muted" id="when"></p><a class="button" id="clip" hidden>Zobacz film ze zdarzenia</a><a class="button" id="cameras" hidden>Kamery na żywo</a><p class="muted" id="reach">Film i kamery otworzą się tylko w domowej sieci.</p><p class="muted" id="home" hidden>Poza domem i w domu działa z włączonym Tailscale. W domu bez Tailscale: <a id="homeclip">film</a> <a id="homecameras">kamery</a></p></section>
   <section id="install" hidden><p>Najpierw dodaj tę stronę do ekranu początkowego: <strong>Udostępnij → Do ekranu początkowego</strong>. Potem otwórz ją z nowej ikony.</p></section>
   <section id="enable" hidden><p>Ten telefon nie dostaje jeszcze powiadomień.</p><button id="on">Włącz powiadomienia</button></section>
-  <section id="ready" hidden><p>Powiadomienia są włączone.</p><a class="button" id="choose" hidden>Wybierz powiadomienia</a><p class="muted" id="where">Tu pojawi się przycisk do wyboru powiadomień, gdy przyjdzie pierwsze z nich.</p><details id="details"><summary>Kod tego telefonu</summary><p class="muted">Przekaż go na komputer z kamerami i wklej po uruchomieniu <code>push.py add</code>. Nie udostępniaj go innym.</p></details><textarea id="code" readonly aria-label="Kod telefonu"></textarea><button id="share">Przekaż kod</button></section>
+  <section id="ready" hidden><p>Powiadomienia są włączone.</p><a class="button" id="history" hidden>Historia alarmów</a><p class="muted" id="historyhome" hidden>Historia działa z włączonym Tailscale. W domu bez Tailscale: <a>historia</a></p><a class="button" id="choose" hidden>Wybierz powiadomienia</a><p class="muted" id="where">Tu pojawi się historia alarmów i wybór powiadomień, gdy przyjdzie pierwsze z nich.</p><details id="details"><summary>Kod tego telefonu</summary><p class="muted">Przekaż go na komputer z kamerami i wklej po uruchomieniu <code>push.py add</code>. Nie udostępniaj go innym.</p></details><textarea id="code" readonly aria-label="Kod telefonu"></textarea><button id="share">Przekaż kod</button></section>
   <p id="error" role="alert"></p>
 </main>
 <script src="key.js"></script>
@@ -73,16 +74,21 @@ function showCode(subscription) {
   only('ready');
   showChoose(subscription).catch(fail);
 }
-// The settings are on the PC with the cameras: sw.js keeps its address from the latest message
+// The settings are on the PC with the cameras: sw.js keeps its addresses from the latest message
 async function showChoose(subscription) {
-  const saved = await caches.match('address', {cacheName: 'cameras'});
-  const url = saved ? await saved.text() : '';
+  const read = async name => (await caches.match(name, {cacheName: 'cameras'}))?.text();
+  const [url, away] = [await read('address'), await read('away')];
   if (!isCameras(url)) return;
+  const anywhere = isCameras(away); // through Tailscale
+  $('history').href = (anywhere ? away : url) + '#history';
+  $('history').hidden = false;
+  $('historyhome').querySelector('a').href = url + '#history';
+  $('historyhome').hidden = !anywhere;
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint)));
   const phone = [...hash.slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join(''); // phone_id in push.py
   $('choose').href = url + '#notifications=' + phone;
   $('choose').hidden = false;
-  $('where').textContent = 'Wybór otworzy się tylko w domowej sieci.';
+  $('where').textContent = anywhere ? 'Wybór otworzy się tylko w domowej sieci.' : 'Historia i wybór otworzą się tylko w domowej sieci.';
 }
 async function start() {
   readHash();
